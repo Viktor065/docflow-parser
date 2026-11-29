@@ -1,7 +1,7 @@
 import io
 import logging
 import re
-from typing import Any, Dict, Optional
+from typing import Any
 
 import pytesseract
 from PIL import Image
@@ -11,7 +11,7 @@ from app.schemas import BankDocumentFields
 
 logger = logging.getLogger(__name__)
 
-_llm: Optional[LLMExtractor] = None
+_llm: LLMExtractor | None = None
 _llm_init_failed = False
 
 
@@ -20,8 +20,8 @@ def ocr_image(image_bytes: bytes) -> str:  # pragma: no cover
     return pytesseract.image_to_string(image, lang="rus+eng")
 
 
-def extract_with_rules(text: str) -> Dict[str, Any]:
-    fields: Dict[str, Any] = {}
+def extract_with_rules(text: str) -> dict[str, Any]:
+    fields: dict[str, Any] = {}
 
     fio = re.search(r"ФИО[:\s]+([А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+)", text)
     if fio:
@@ -42,7 +42,7 @@ def extract_with_rules(text: str) -> Dict[str, Any]:
     return fields
 
 
-def _get_llm() -> Optional[LLMExtractor]:
+def _get_llm() -> LLMExtractor | None:
     global _llm, _llm_init_failed
     if _llm_init_failed:
         return None
@@ -57,24 +57,20 @@ def _get_llm() -> Optional[LLMExtractor]:
     return _llm
 
 
-def llm_extract(text: str) -> Dict[str, Any]:
+def llm_extract(text: str) -> dict[str, Any]:
     llm = _get_llm()
     if llm is None:
         return {}
     try:
         results = llm.extract_batch([text], BankDocumentFields)
         raw = results[0]
-        return {
-            k: {"value": str(v), "confidence": 0.92}
-            for k, v in raw.items()
-            if v is not None
-        }
+        return {k: {"value": str(v), "confidence": 0.92} for k, v in raw.items() if v is not None}
     except Exception:
         logger.exception("LLM extraction failed, falling back to rules")
         return {}
 
 
-def extract_fields(text: str) -> Dict[str, Any]:
+def extract_fields(text: str) -> dict[str, Any]:
     rules = extract_with_rules(text)
     llm = llm_extract(text)
     return {**rules, **llm}

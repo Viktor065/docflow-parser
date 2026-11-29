@@ -1,7 +1,7 @@
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel
 
@@ -43,7 +43,7 @@ class LLMExtractor:
             )
             self._config = config
 
-    def extract_batch(self, texts: List[str], schema: type[BaseModel]) -> List[Dict[str, Any]]:
+    def extract_batch(self, texts: list[str], schema: type[BaseModel]) -> list[dict[str, Any]]:
         if self._engine is None:  # pragma: no cover
             raise RuntimeError("LLMExtractor.init() must be called first")
 
@@ -67,7 +67,7 @@ class LLMExtractor:
 
         logger.info("vLLM batch n=%d elapsed=%.2fs", len(texts), elapsed)
 
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         for out in outputs:
             raw = out.outputs[0].text
             try:
@@ -78,7 +78,7 @@ class LLMExtractor:
         return results
 
     @staticmethod
-    def _build_prompt(text: str, schema: Dict[str, Any]) -> str:
+    def _build_prompt(text: str, schema: dict[str, Any]) -> str:
         return (
             "Извлеки поля из банковского документа. "
             f"Верни строго JSON по схеме: {json.dumps(schema, ensure_ascii=False)}.\n\n"

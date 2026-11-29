@@ -1,5 +1,6 @@
 import shutil
 from pathlib import Path
+
 import pytest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sample_bank_doc.pdf"
@@ -11,5 +12,6 @@ def sample_pdf_bytes() -> bytes:
         pytest.skip("tesseract not installed")
     if not FIXTURE.exists():
         from tests.fixtures.generate import main as gen
+
         gen()
     return FIXTURE.read_bytes()

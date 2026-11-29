@@ -1,12 +1,22 @@
 from unittest.mock import patch
+
 from fastapi.testclient import TestClient
-from app.main import app
+from PIL import Image
+
+from app.main import _img_to_bytes, app
 
 client = TestClient(app)
 
 
-@patch("app.main.extract_with_docling",
-       return_value={"fio": "Иванов И.И.", "account": "40817810099910004312"})
+def test_img_to_bytes_returns_png():
+    data = _img_to_bytes(Image.new("RGB", (16, 16), "white"))
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+@patch(
+    "app.main.extract_with_docling",
+    return_value={"fio": "Иванов И.И.", "account": "40817810099910004312"},
+)
 def test_docling_path(mock_extract):
     r = client.post("/extract", files={"file": ("doc.pdf", b"%PDF-1.4", "application/pdf")})
     assert r.status_code == 200

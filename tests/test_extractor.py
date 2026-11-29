@@ -1,7 +1,13 @@
 from unittest.mock import patch
+
 from app.extractor import extract_fields, extract_with_rules
 
-SAMPLE_TEXT = "\nФИО: Иванов Иван Иванович\nДата: 15.03.2024\nСумма: 12 345,67 руб\nСчет: 40817810099910004312\n"
+SAMPLE_TEXT = (
+    "\nФИО: Иванов Иван Иванович\n"
+    "Дата: 15.03.2024\n"
+    "Сумма: 12 345,67 руб\n"
+    "Счет: 40817810099910004312\n"
+)
 
 
 def test_fio():
@@ -30,7 +36,8 @@ def test_rules_only(mock_llm):
     assert "fio" in fields and "account" in fields
 
 
-@patch("app.extractor.llm_extract",
-       return_value={"fio": {"value": "Петров П.П.", "confidence": 0.92}})
+@patch(
+    "app.extractor.llm_extract", return_value={"fio": {"value": "Петров П.П.", "confidence": 0.92}}
+)
 def test_llm_overrides(mock_llm):
     assert extract_fields(SAMPLE_TEXT)["fio"]["value"] == "Петров П.П."

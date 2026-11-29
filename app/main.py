@@ -1,13 +1,18 @@
 import io
 import logging
 import time
+from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image
 
 from app.extractor import extract_fields, ocr_image
 from app.metrics import (
-    FIELDS_EXTRACTED, LATENCY, QUALITY_SCORE, REQUEST_COUNT, metrics_endpoint,
+    FIELDS_EXTRACTED,
+    LATENCY,
+    QUALITY_SCORE,
+    REQUEST_COUNT,
+    metrics_endpoint,
 )
 from app.pdf_parser import extract_with_docling, pdf_to_images
 from app.schemas import BankDocumentFields, ExtractedField, ExtractionResult
@@ -24,8 +29,11 @@ def _img_to_bytes(img: Image.Image) -> bytes:
 
 
 def _fields_from_structured(structured: dict) -> dict:
-    return {k: ExtractedField(value=str(v), confidence=0.9)
-            for k, v in structured.items() if v is not None}
+    return {
+        k: ExtractedField(value=str(v), confidence=0.9)
+        for k, v in structured.items()
+        if v is not None
+    }
 
 
 def _fields_from_text(text: str) -> dict:
@@ -39,7 +47,7 @@ async def metrics():
 
 
 @app.post("/extract", response_model=ExtractionResult)
-async def extract(file: UploadFile = File(...)) -> ExtractionResult:
+async def extract(file: Annotated[UploadFile, File()]) -> ExtractionResult:
     t0 = time.perf_counter()
     status = "ok"
     try:
@@ -56,19 +64,18 @@ async def extract(file: UploadFile = File(...)) -> ExtractionResult:
             except Exception:
                 logger.warning("Docling failed", exc_info=True)
             if structured:
-                result = ExtractionResult(document_type="bank_document",
-                                          fields=_fields_from_structured(structured))
+                result = ExtractionResult(
+                    document_type="bank_document", fields=_fields_from_structured(structured)
+                )
             else:
                 text = "\n".join(ocr_image(_img_to_bytes(i)) for i in pdf_to_images(data))
-                result = ExtractionResult(document_type="unknown",
-                                          fields=_fields_from_text(text))
+                result = ExtractionResult(document_type="unknown", fields=_fields_from_text(text))
         else:
             try:
                 text = ocr_image(data)
             except Exception as e:
                 raise HTTPException(422, f"OCR failed: {e}") from e
-            result = ExtractionResult(document_type="unknown",
-                                      fields=_fields_from_text(text))
+            result = ExtractionResult(document_type="unknown", fields=_fields_from_text(text))
 
         if result.fields:
             avg = sum(f.confidence for f in result.fields.values()) / len(result.fields)

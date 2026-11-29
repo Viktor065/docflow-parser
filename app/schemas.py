@@ -1,20 +1,18 @@
-from typing import Dict, Optional
-
 from pydantic import BaseModel
 
 
 class ExtractedField(BaseModel):
-    value: Optional[str] = None
+    value: str | None = None
     confidence: float = 0.0
 
 
 class ExtractionResult(BaseModel):
-    document_type: Optional[str] = "unknown"
-    fields: Dict[str, ExtractedField]
+    document_type: str | None = "unknown"
+    fields: dict[str, ExtractedField]
 
 
 class BankDocumentFields(BaseModel):
-    fio: Optional[str] = None
-    date: Optional[str] = None
-    amount: Optional[float] = None
-    account: Optional[str] = None
+    fio: str | None = None
+    date: str | None = None
+    amount: float | None = None
+    account: str | None = None

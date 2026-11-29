@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from fpdf import FPDF
 
 OUT = Path(__file__).parent / "sample_bank_doc.pdf"
